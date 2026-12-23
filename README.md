@@ -1,0 +1,45 @@
+# OptiBot Mini
+
+A small support chatbot. A daily job downloads the OptiSigns Help Center articles, converts them to Markdown and uploads the new and changed ones to a Gemini File Search store. The bot answers questions from those articles only.
+
+## Setup
+
+Needs Python 3.12 and a [Gemini API key](https://aistudio.google.com/apikey).
+
+```bash
+pip install -r requirements.txt
+cp .env.sample .env        # then put your key in .env
+```
+
+## Run locally
+
+```bash
+python main.py                                # scrape, then upload new and changed articles
+python ask.py "How do I add a YouTube video?" # ask the bot
+```
+
+With Docker (runs once, then exits with code 0):
+
+```bash
+docker build -t optibot-mini .
+docker run --rm -e API_KEY=your-key optibot-mini
+```
+
+Tests: `pip install -r requirements-dev.txt`, then `pytest`.
+
+## How it works
+
+- **Scrape:** `scraper.py` reads all articles from the Zendesk API and saves them as `articles/{id}-{slug}.md`. Headings, links, images and code blocks are kept; scripts, navigation and forms are removed.
+- **Detect changes:** each article's SHA-256 hash is compared with `state.json`. A new id is *added*, a different hash is *updated*, the same hash is *skipped*. An updated article is uploaded first and its old version deleted afterwards, so the bot always has a version to answer from.
+- **Chunking:** 400 tokens per chunk with a 50-token overlap. That is about one section of an article (a heading and its steps), so search results stay focused, and the overlap keeps steps on a chunk border readable. The article URL is stored as metadata, so any chunk can be cited.
+- **Chunk count:** Gemini does not return it, so the number in the log is an estimate based on text length.
+
+## Daily job
+
+GitHub Actions runs `main.py` every day at 02:17 UTC, logs the `added / updated / skipped` counts and commits `state.json`. The key is stored in the `GEMINI_API_KEY` repository secret.
+
+**Logs of the latest run:** https://github.com/Yahbini/optibot-mini/actions/workflows/daily.yml
+
+## Sample answer
+
+![OptiBot answers "How do I add a YouTube video?"](docs/sample-answer.png)
