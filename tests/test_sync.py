@@ -53,14 +53,14 @@ def store(monkeypatch, tmp_path):
     return fake
 
 
-def run(store, folder, files):
+def run(store, folder, files, **options):
     """Write the files, sync them, and return (names uploaded by this run, failed count)."""
     paths = []
     for name, text in files.items():
         (folder / name).write_text(text, encoding="utf-8")
         paths.append(folder / name)
     before = len(store.uploads)
-    failed = upload.sync(store, "store", paths)
+    failed = upload.sync(store, "store", paths, **options)
     return sorted(store.uploads[before:]), failed
 
 
@@ -104,3 +104,27 @@ def test_article_missing_from_the_store_is_uploaded_again(store, tmp_path):
     run(store, tmp_path, {"1-a.md": "A"})
     store.docs.clear()
     assert run(store, tmp_path, {"1-a.md": "A"}) == (["1-a.md"], 0)
+
+
+def test_article_removed_from_the_help_center_is_deleted(store, tmp_path):
+    files = {f"{i}-a.md": "A" for i in range(10, 20)}
+    run(store, tmp_path, files)
+    del files["15-a.md"]
+    assert run(store, tmp_path, files, delete_missing=True) == ([], 0)
+    assert store.names() == sorted(files)
+    assert "15" not in json.loads(upload.STATE_FILE.read_text())
+
+
+def test_missing_articles_are_kept_by_default(store, tmp_path):
+    files = {f"{i}-a.md": "A" for i in range(10, 20)}
+    run(store, tmp_path, files)
+    run(store, tmp_path, {"10-a.md": "A"})  # like main.py --limit 1
+    assert store.names() == sorted(files)
+
+
+def test_nothing_is_deleted_when_too_many_articles_are_missing(store, tmp_path):
+    files = {f"{i}-a.md": "A" for i in range(10, 20)}
+    run(store, tmp_path, files)
+    _, failed = run(store, tmp_path, {"10-a.md": "A"}, delete_missing=True)
+    assert failed == 9
+    assert store.names() == sorted(files)

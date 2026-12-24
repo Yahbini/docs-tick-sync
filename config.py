@@ -36,6 +36,7 @@ PARALLEL_UPLOADS = 10
 DOCUMENTS_PAGE_SIZE = 20  # the maximum Gemini allows
 UPLOAD_POLL_SECONDS = 2
 UPLOAD_TIMEOUT_SECONDS = 300
+MAX_DELETE_RATIO = 0.1  # refuse to delete more of the store than this in one run
 
 # Metadata saved with every document in the store
 META_ARTICLE_ID = "article_id"

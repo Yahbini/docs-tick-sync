@@ -25,13 +25,13 @@ docker run --rm -e API_KEY=your-key docs-tick-sync
 
 ## How it works
 
-- **Scrape:** `scraper.py` reads all articles from the Zendesk API and saves them as `articles/{id}-{slug}.md`. Headings, relative links, images and code blocks are kept; navigation, scripts and forms are removed. Examples: [docs/sample-articles](docs/sample-articles).
-- **Detect changes:** each article's SHA-256 hash is compared with `state.json`. A new id is *added*, a different hash is *updated*, the same hash is *skipped*. Only added and updated articles are uploaded.
+- **Scrape:** `scraper.py` reads all articles from the Zendesk API and saves them as `articles/{id}-{slug}.md`. Headings, relative links, images and code blocks are kept; navigation, scripts and forms are removed. [Examples](docs/sample-articles).
+- **Detect changes:** each article's SHA-256 hash is compared with `state.json`. A new id is *added*, a different hash is *updated*, the same hash is *skipped*. Only added and updated articles are uploaded; removed articles are deleted.
 - **Chunking:** 400 tokens per chunk with a 50-token overlap. That is about one section of an article, so search results stay focused, and the overlap keeps steps on a chunk border readable. The article URL is stored as metadata, so any chunk can be cited. Gemini does not return the chunk count, so the log shows an estimate.
 
 ## Daily job
 
-GitHub Actions builds the Docker image and runs it every day at 11:37 UTC (18:37 in Vietnam), logs the `added / updated / skipped` counts and commits `state.json`. The key is a repository secret.
+GitHub Actions runs the Docker image daily at 11:37 UTC (18:37 in Vietnam), logs the `added / updated / skipped / deleted` counts and commits `state.json`. The key is a repository secret.
 
 **Logs of the latest run:** https://github.com/Yahbini/docs-tick-sync/actions/workflows/daily.yml
 
@@ -43,5 +43,4 @@ The AI Studio playground has no option to select a File Search store, so the ass
 
 ## Limitations
 
-- Articles deleted from the Help Center are not removed from the store yet.
 - On the free tier Gemini is sometimes overloaded, so `ask.py` falls back to a second model.

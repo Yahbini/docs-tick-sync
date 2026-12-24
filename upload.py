@@ -15,6 +15,7 @@ from config import (
     ARTICLE_URL_LABEL,
     CHARS_PER_TOKEN,
     DOCUMENTS_PAGE_SIZE,
+    MAX_DELETE_RATIO,
     MAX_OVERLAP_TOKENS,
     MAX_TOKENS_PER_CHUNK,
     META_ARTICLE_ID,
@@ -156,14 +157,19 @@ def upload_file(client: genai.Client, store: str, path: Path) -> int:
     return estimate_chunks(text)
 
 
+def delete_documents(client: genai.Client, documents: list) -> None:
+    """Delete documents and their chunks from the store."""
+    for document in documents:
+        client.file_search_stores.documents.delete(name=document.name, config={"force": True})
+
+
 def replace_article(client: genai.Client, store: str, path: Path, old_documents: list) -> int:
     """Upload an article, then delete its old versions. Returns the estimated number of chunks.
 
     The upload comes first: if it fails, the bot can still answer from the old version.
     """
     chunks = upload_file(client, store, path)
-    for document in old_documents:
-        client.file_search_stores.documents.delete(name=document.name, config={"force": True})
+    delete_documents(client, old_documents)
     return chunks
 
 
@@ -180,9 +186,43 @@ def try_replace_article(
     return chunks
 
 
-def sync(client: genai.Client, store: str, paths: list[Path]) -> int:
+def find_missing(paths: list[Path], documents: dict[str, list]) -> list[str]:
+    """Return the ids of articles that are in the store but no longer in the Help Center."""
+    current_ids = {get_article_id(path.name) for path in paths}
+    return sorted(documents.keys() - current_ids)
+
+
+def delete_missing_articles(
+    client: genai.Client, paths: list[Path], documents: dict[str, list]
+) -> tuple[list[str], int]:
+    """Delete articles that left the Help Center. Returns (deleted ids, failed count).
+
+    If too many are missing, the Help Center API is probably broken, so nothing is deleted.
+    """
+    missing = find_missing(paths, documents)
+    if len(missing) > MAX_DELETE_RATIO * len(documents):
+        log.error("Not deleting %d of %d articles: too many", len(missing), len(documents))
+        return [], len(missing)
+
+    deleted = []
+    for article_id in missing:
+        name = documents[article_id][0].display_name
+        try:
+            delete_documents(client, documents[article_id])
+        except Exception as error:
+            log.error("Failed to delete %s: %s", name, error)
+            continue
+        log.info("Deleted %s", name)
+        deleted.append(article_id)
+    return deleted, len(missing) - len(deleted)
+
+
+def sync(
+    client: genai.Client, store: str, paths: list[Path], delete_missing: bool = False
+) -> int:
     """Upload only the new and changed files. Returns the number of failed files.
 
+    With delete_missing, articles that are not in `paths` are deleted from the store.
     A failed file keeps its old hash in the state, so the next run tries it again.
     """
     documents = list_documents(client, store)
@@ -200,15 +240,23 @@ def sync(client: genai.Client, store: str, paths: list[Path]) -> int:
     embedded = {path: chunks for path, chunks in results.items() if chunks is not None}
     for path in embedded:
         state[get_article_id(path.name)] = content_hash(path.read_text(encoding="utf-8"))
+    failed = len(results) - len(embedded)
+
+    deleted = []
+    if delete_missing:
+        deleted, failed_deletes = delete_missing_articles(client, paths, documents)
+        failed += failed_deletes
+        for article_id in deleted:
+            state.pop(article_id, None)
     save_state(state)
 
-    failed = len(results) - len(embedded)
     log.info("Embedded %d files, ~%d chunks (estimated)", len(embedded), sum(embedded.values()))
     log.info(
-        "added=%d updated=%d skipped=%d failed=%d",
+        "added=%d updated=%d skipped=%d deleted=%d failed=%d",
         sum(path in embedded for path in changes.added),
         sum(path in embedded for path in changes.updated),
         len(changes.skipped),
+        len(deleted),
         failed,
     )
     return failed

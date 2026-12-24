@@ -22,7 +22,9 @@ def main() -> int:
     client = create_gemini_client()
     articles = scrape(limit)
     store = get_or_create_store(client)
-    failed = sync(client, store, [ARTICLES_DIR / article.filename for article in articles])
+    paths = [ARTICLES_DIR / article.filename for article in articles]
+    # With --limit most articles are missing on purpose, so nothing may be deleted.
+    failed = sync(client, store, paths, delete_missing=limit is None)
     return 1 if failed else 0
 
 
