@@ -1,4 +1,4 @@
-# OptiBot Mini
+# Docs Tick Sync
 
 A small support chatbot. A daily job downloads the OptiSigns Help Center articles, converts them to Markdown and uploads the new and changed ones to a Gemini File Search store. The bot answers questions from those articles only.
 
@@ -21,8 +21,8 @@ python ask.py "How do I add a YouTube video?" # ask the bot
 With Docker (runs once, then exits with code 0):
 
 ```bash
-docker build -t optibot-mini .
-docker run --rm -e API_KEY=your-key optibot-mini
+docker build -t docs-tick-sync .
+docker run --rm -e API_KEY=your-key docs-tick-sync
 ```
 
 Tests: `pip install -r requirements-dev.txt`, then `pytest`.
@@ -38,7 +38,7 @@ Tests: `pip install -r requirements-dev.txt`, then `pytest`.
 
 GitHub Actions runs `main.py` every day at 07:07 UTC (14:07 in Vietnam), logs the `added / updated / skipped` counts and commits `state.json`. The key is stored in the `GEMINI_API_KEY` repository secret.
 
-**Logs of the latest run:** https://github.com/Yahbini/optibot-mini/actions/workflows/daily.yml
+**Logs of the latest run:** https://github.com/Yahbini/docs-tick-sync/actions/workflows/daily.yml
 
 ## Sample answer
 
