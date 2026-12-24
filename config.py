@@ -20,7 +20,7 @@ MAX_SLUG_LENGTH = 80
 ARTICLE_URL_LABEL = "Article URL:"  # the system prompt asks the bot to cite these lines
 
 # Gemini
-CHAT_MODELS = ["gemini-3.5-flash", "gemini-3.5-flash-lite"]  # the next one is the fallback
+CHAT_MODELS = ["gemini-3.5-flash-lite", "gemini-3.6-flash"]  # the next one is the fallback
 EMBEDDING_MODEL = "models/gemini-embedding-2"
 STORE_NAME = "optibot-mini-docs"
 GEMINI_MAX_ATTEMPTS = 5
