@@ -42,9 +42,9 @@ GitHub Actions runs `main.py` every day at 07:07 UTC (14:07 in Vietnam), logs th
 
 ## Sample answer
 
-The AI Studio playground has no option to select a File Search store, so the bot is tested through the API with `ask.py`, using the required system prompt.
+The AI Studio playground has no option to select a File Search store, so the assistant is a small app made in AI Studio (Build). It uses the required system prompt and the store filled by `main.py`; no files were uploaded by hand. `ask.py` asks the same store from the terminal.
 
-![OptiBot answers "How do I add a YouTube video?"](docs/sample-answer.png)
+![OptiBot in AI Studio answers "How do I add a YouTube video?"](docs/sample-answer-ai-studio.png)
 
 ## Limitations
 
