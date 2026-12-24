@@ -8,4 +8,5 @@ RUN pip install --no-cache-dir -r requirements.txt
 COPY *.py ./
 
 # Runs the job once and exits with code 0 if every upload succeeded.
-CMD ["python", "main.py"]
+ENTRYPOINT ["python"]
+CMD ["main.py"]
