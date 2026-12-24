@@ -36,7 +36,7 @@ Tests: `pip install -r requirements-dev.txt`, then `pytest`.
 
 ## Daily job
 
-GitHub Actions runs `main.py` every day at 02:17 UTC, logs the `added / updated / skipped` counts and commits `state.json`. The key is stored in the `GEMINI_API_KEY` repository secret.
+GitHub Actions runs `main.py` every day at 07:07 UTC (14:07 in Vietnam), logs the `added / updated / skipped` counts and commits `state.json`. The key is stored in the `GEMINI_API_KEY` repository secret.
 
 **Logs of the latest run:** https://github.com/Yahbini/optibot-mini/actions/workflows/daily.yml
 
