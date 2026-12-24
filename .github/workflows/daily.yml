@@ -2,7 +2,7 @@ name: Daily sync
 
 on:
   schedule:
-    - cron: "37 11 * * *" # every day at 11:37 UTC (18:37 in Vietnam)
+    - cron: "17 2 * * *" # every day at 02:17 UTC (09:17 in Vietnam)
   workflow_dispatch: # manual run from the Actions tab
 
 permissions:

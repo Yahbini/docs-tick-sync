@@ -31,7 +31,7 @@ docker run --rm -e API_KEY=your-key docs-tick-sync
 
 ## Daily job
 
-GitHub Actions runs the Docker image daily at 11:37 UTC (18:37 in Vietnam), logs the `added / updated / skipped / deleted` counts and commits `state.json`. The key is a repository secret.
+GitHub Actions runs the Docker image daily at 02:17 UTC (09:17 in Vietnam), logs the `added / updated / skipped / deleted` counts and commits `state.json`. The key is a repository secret.
 
 **Logs of the latest run:** https://github.com/Yahbini/docs-tick-sync/actions/workflows/daily.yml
 
