@@ -4,7 +4,6 @@ import argparse
 import logging
 import re
 from dataclasses import dataclass
-from urllib.parse import urljoin
 
 import requests
 from bs4 import BeautifulSoup
@@ -67,7 +66,8 @@ def replace_videos_with_links(soup: BeautifulSoup) -> None:
     """Turn embedded videos into normal links, because Markdown has no iframe or video."""
     for video in soup.find_all(["iframe", "video"]):
         if video.get("src"):
-            link = soup.new_tag("a", href=video["src"])
+            src = re.sub(r"^//", "https://", video["src"].strip())  # some embeds omit "https:"
+            link = soup.new_tag("a", href=src)
             link.string = "Embedded video"
             video.replace_with(link)
 
@@ -79,27 +79,27 @@ def remove_empty_tags(soup: BeautifulSoup) -> None:
             tag.decompose()
 
 
-def make_links_absolute(soup: BeautifulSoup, base_url: str) -> None:
-    """Rewrite relative links and image paths so they also work outside the website."""
+def strip_link_spaces(soup: BeautifulSoup) -> None:
+    """Remove spaces around URLs, which break Markdown links. Relative links stay relative."""
     for attribute in ("href", "src"):
         for tag in soup.find_all(attrs={attribute: True}):
-            tag[attribute] = urljoin(base_url, tag[attribute].strip())
+            tag[attribute] = tag[attribute].strip()
 
 
-def clean_html(html: str, base_url: str) -> str:
+def clean_html(html: str) -> str:
     """Prepare the article HTML for the Markdown conversion."""
     soup = BeautifulSoup(html, "html.parser")
     remove_unwanted_tags(soup)
     replace_videos_with_links(soup)
     remove_empty_tags(soup)
-    make_links_absolute(soup, base_url)
+    strip_link_spaces(soup)
     return str(soup)
 
 
-def html_to_markdown(html: str, base_url: str) -> str:
+def html_to_markdown(html: str) -> str:
     """Convert article HTML to Markdown and tidy up the extra whitespace."""
     markdown = markdownify(
-        clean_html(html, base_url),
+        clean_html(html),
         heading_style=ATX,
         bullets="-",
         keep_inline_images_in=[*HEADING_TAGS, "strong"],  # else images in headings are lost
@@ -114,7 +114,7 @@ def to_article(raw: dict) -> Article:
     """Convert one Zendesk record to an Article with the title and URL at the top."""
     title = raw["title"].strip()
     url = raw["html_url"]
-    body = html_to_markdown(raw["body"], url)
+    body = html_to_markdown(raw["body"])
     markdown = f"# {title}\n\n{ARTICLE_URL_LABEL} {url}\n\n{body}\n"
     return Article(raw["id"], title, url, raw["updated_at"], markdown)
 

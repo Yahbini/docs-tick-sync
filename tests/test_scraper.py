@@ -5,19 +5,14 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).parent.parent))
 
-from scraper import html_to_markdown
-
-BASE_URL = "https://example.com/hc/articles/1"
+from scraper import html_to_markdown as convert
 
 
-def convert(html):
-    return html_to_markdown(html, BASE_URL)
-
-
-def test_keeps_headings_code_and_makes_links_absolute():
-    markdown = convert('<h2>Setup</h2><p><a href="/hc/2">Next</a></p><pre>sudo reboot</pre>')
+def test_keeps_headings_code_and_relative_links():
+    links = '<a href="/hc/2">Next</a> <a href="#top">Top</a>'
+    markdown = convert(f"<h2>Setup</h2><p>{links}</p><pre>sudo reboot</pre>")
     assert "## Setup" in markdown
-    assert "[Next](https://example.com/hc/2)" in markdown
+    assert "[Next](/hc/2) [Top](#top)" in markdown
     assert "```\nsudo reboot\n```" in markdown
 
 
@@ -27,10 +22,10 @@ def test_removes_scripts_navigation_and_empty_tags():
 
 
 def test_keeps_images_in_headings():
-    assert convert('<h3><img src="/a.png" alt="A"></h3>') == "### ![A](https://example.com/a.png)"
+    assert convert('<h3><img src="/a.png" alt="A"></h3>') == "### ![A](/a.png)"
 
 
 def test_embedded_videos_become_links():
     for tag in ("iframe", "video"):
-        html = f'<{tag} src="https://example.com/v"></{tag}>'
+        html = f'<{tag} src="//example.com/v"></{tag}>'
         assert convert(html) == "[Embedded video](https://example.com/v)"
