@@ -29,7 +29,7 @@ Tests: `pip install -r requirements-dev.txt`, then `pytest`.
 
 ## How it works
 
-- **Scrape:** `scraper.py` reads all articles from the Zendesk API and saves them as `articles/{id}-{slug}.md`. Headings, links, images and code blocks are kept; scripts, navigation and forms are removed.
+- **Scrape:** `scraper.py` reads all articles from the Zendesk API and saves them as `articles/{id}-{slug}.md`. Headings, relative links, images and code blocks are kept; scripts, navigation and forms are removed.
 - **Detect changes:** each article's SHA-256 hash is compared with `state.json`. A new id is *added*, a different hash is *updated*, the same hash is *skipped*. An updated article is uploaded first and its old version deleted afterwards, so the bot always has a version to answer from.
 - **Chunking:** 400 tokens per chunk with a 50-token overlap. That is about one section of an article (a heading and its steps), so search results stay focused, and the overlap keeps steps on a chunk border readable. The article URL is stored as metadata, so any chunk can be cited.
 - **Chunk count:** Gemini does not return it, so the number in the log is an estimate based on text length.
@@ -42,4 +42,11 @@ GitHub Actions runs `main.py` every day at 07:07 UTC (14:07 in Vietnam), logs th
 
 ## Sample answer
 
+The AI Studio playground has no option to select a File Search store, so the bot is tested through the API with `ask.py`, using the required system prompt.
+
 ![OptiBot answers "How do I add a YouTube video?"](docs/sample-answer.png)
+
+## Limitations
+
+- Articles deleted from the Help Center are not removed from the store yet.
+- On the free tier Gemini is sometimes overloaded, so `ask.py` falls back to a second model.
