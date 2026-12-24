@@ -24,11 +24,12 @@ jobs:
 
       - run: pip install -r requirements-dev.txt
       - run: pytest -q
+      - run: docker build -t docs-tick-sync .
 
       - name: Scrape and upload changed articles
-        run: python main.py
+        run: docker run --rm -e API_KEY -v "$PWD/state.json:/app/state.json" docs-tick-sync
         env:
-          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          API_KEY: ${{ secrets.GEMINI_API_KEY }}
 
       - name: Commit state.json
         if: always() # also after a partly failed run, so finished uploads are remembered
